@@ -64,13 +64,12 @@ export function initRenderer(container) {
   app.stage.addChild(uiLayer);
 
   obstacleGraphicsContainer = new PIXI.Container();
-  gameLayer.addChild(obstacleGraphicsContainer);
-
   flipperBodies = { left: null, right: null };
   obstacles = [];
   wallGraphics = [];
 
   createTableBackground();
+  gameLayer.addChild(obstacleGraphicsContainer);
   createUI();
 
   // Delay transform until container has real dimensions
