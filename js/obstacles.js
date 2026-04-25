@@ -1,5 +1,3 @@
-import Matter from 'matter-js';
-
 const TABLE_W = 720;
 const TABLE_H = 900;
 
@@ -42,7 +40,7 @@ export function createObstacles(engine) {
       label: s.label,
       restitution: 0.9,
       angle: s.angle,
-      plugin: { score: SCORES.slingshot },
+      plugin: { score: SCORES.slingshot, dims: { w: s.w, h: s.h } },
     });
     obstacles.push(body);
   });
@@ -59,7 +57,7 @@ export function createObstacles(engine) {
       label: t.label,
       restitution: 0.4,
       angle: t.angle,
-      plugin: { score: SCORES.bumpTarget, hit: false },
+      plugin: { score: SCORES.bumpTarget, hit: false, dims: { w: t.w, h: t.h } },
     });
     obstacles.push(body);
   });
@@ -71,7 +69,7 @@ export function createObstacles(engine) {
       isStatic: true,
       label: 'rollover',
       restitution: 0.2,
-      plugin: { score: SCORES.rollover, laneIndex: i, hit: false },
+      plugin: { score: SCORES.rollover, laneIndex: i, hit: false, dims: { w: 40, h: 6 } },
     });
     obstacles.push(body);
   });
@@ -95,7 +93,7 @@ export function createObstacles(engine) {
       label: i === rampSegments.length - 1 ? 'ramp' : 'wall',
       angle,
       restitution: 0.3,
-      plugin: i === rampSegments.length - 1 ? { score: SCORES.ramp } : {},
+      plugin: i === rampSegments.length - 1 ? { score: SCORES.ramp, dims: { w: length, h: 10 } } : {},
     });
     obstacles.push(body);
   });

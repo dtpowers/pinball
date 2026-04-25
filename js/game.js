@@ -1,5 +1,16 @@
-import { createBall, removeBall, launchBall, updatePhysics, applyFlipperForce, isBallDead, resetBallPosition } from './physics.js';
-import { syncRender, showLaunchButton, hideLaunchButton, showFlipperButtons, hideFlipperButtons, showPowerMeter, hidePowerMeter, showGameOver, hideGameOver, showScore, removeBallGraphic } from './renderer.js';
+import {
+  createBall, removeBall, launchBall, updatePhysics,
+  applyFlipperForce, isBallDead, resetBallPosition,
+  getBallBody, getLeftFlipper, getRightFlipper, getObstacles,
+  resetObstacles, onCollision,
+} from './physics.js';
+import {
+  syncRender, showLaunchButton, hideLaunchButton,
+  showFlipperButtons, hideFlipperButtons,
+  showPowerMeter, hidePowerMeter,
+  showGameOver, hideGameOver, showScore,
+  setBallRef, removeBallRef, setFlipperBodies, setObstacles,
+} from './renderer.js';
 import { getScore, getHighScore, saveHighScore, resetScore, addScore } from './scoring.js';
 
 const STATES = {
@@ -20,8 +31,45 @@ export function initGame(app, engine, sound) {
   let leftFlipperActive = false;
   let rightFlipperActive = false;
   let ballDeadTimer = null;
+  let flipperSoundCooldown = 0;
 
-  window._engine = engine;
+  // Setup physics bodies and rendering
+  setFlipperBodies(getLeftFlipper(), getRightFlipper());
+  setObstacles(getObstacles());
+  showScore(0);
+
+  // Collision scoring and sound
+  onCollision((body) => {
+    const label = body.label;
+    const now = Date.now();
+
+    if (label === 'bumper') {
+      addScore(body.plugin?.score || 100);
+      sound.playBumper();
+      showScore(getScore());
+    } else if (label === 'slingshot') {
+      addScore(body.plugin?.score || 25);
+      sound.playSlingshot();
+      showScore(getScore());
+    } else if (label === 'bumpTarget' && !body.plugin?.hit) {
+      body.plugin.hit = true;
+      addScore(body.plugin?.score || 50);
+      sound.playScore();
+      showScore(getScore());
+    } else if (label === 'rollover') {
+      const idx = body.plugin?.laneIndex;
+      if (idx !== undefined && !body.plugin[`hit_${idx}`]) {
+        body.plugin[`hit_${idx}`] = true;
+        addScore(body.plugin?.score || 25);
+        sound.playScore();
+        showScore(getScore());
+      }
+    } else if (label === 'ramp') {
+      addScore(body.plugin?.score || 500);
+      sound.playBumper();
+      showScore(getScore());
+    }
+  });
 
   function transitionTo(newState) {
     state = newState;
@@ -31,6 +79,9 @@ export function initGame(app, engine, sound) {
         showLaunchButton();
         hideFlipperButtons();
         hidePowerMeter();
+        resetObstacles();
+        createBall();
+        setBallRef(getBallBody());
         resetBallPosition();
         break;
 
@@ -44,13 +95,12 @@ export function initGame(app, engine, sound) {
       case STATES.PLAYING:
         showFlipperButtons();
         hidePowerMeter();
-        createBall();
         break;
 
       case STATES.BALL_DEAD:
         hideFlipperButtons();
         removeBall();
-        removeBallGraphic();
+        removeBallRef();
         ballsRemaining--;
         sound.playBallDeath();
         ballDeadTimer = setTimeout(() => {
@@ -94,14 +144,20 @@ export function initGame(app, engine, sound) {
   function activateLeftFlipper() {
     if (state === STATES.PLAYING) {
       leftFlipperActive = true;
-      sound.playFlipper();
+      if (Date.now() - flipperSoundCooldown > 200) {
+        sound.playFlipper();
+        flipperSoundCooldown = Date.now();
+      }
     }
   }
   function deactivateLeftFlipper() { leftFlipperActive = false; }
   function activateRightFlipper() {
     if (state === STATES.PLAYING) {
       rightFlipperActive = true;
-      sound.playFlipper();
+      if (Date.now() - flipperSoundCooldown > 200) {
+        sound.playFlipper();
+        flipperSoundCooldown = Date.now();
+      }
     }
   }
   function deactivateRightFlipper() { rightFlipperActive = false; }
@@ -126,12 +182,12 @@ export function initGame(app, engine, sound) {
     if (state === STATES.PLAYING) {
       applyFlipperForce(leftFlipperActive, rightFlipperActive);
 
-      if (isBallDead() && !ballDeadTimer) {
+      if (isBallDead()) {
         transitionTo(STATES.BALL_DEAD);
       }
     }
 
-    updatePhysics(engine);
+    updatePhysics();
     syncRender();
 
     requestAnimationFrame(gameLoop);

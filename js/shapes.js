@@ -1,5 +1,3 @@
-import * as PIXI from 'pixi';
-
 // Brand shape generators — each returns a PIXI.Graphics object
 // Designed to be easily replaceable with PIXI.Sprite.from('path/to/image.png')
 
@@ -8,7 +6,9 @@ export function createHeartGraphics(size, color) {
   g.moveTo(0, -size * 0.3);
   g.bezierCurveTo(-size * 0.5, -size * 0.8, -size, -size * 0.3, 0, size * 0.6);
   g.bezierCurveTo(size, -size * 0.3, size * 0.5, -size * 0.8, 0, -size * 0.3);
-  g.fill(color);
+  g.closePath();
+  g.beginFill(color);
+  g.endFill();
   return g;
 }
 
@@ -17,7 +17,9 @@ export function createMoonGraphics(size, color) {
   g.moveTo(0, -size);
   g.bezierCurveTo(size * 0.8, -size * 0.8, size * 0.8, size * 0.8, 0, size);
   g.bezierCurveTo(size * 0.3, size * 0.5, size * 0.3, -size * 0.5, 0, -size);
-  g.fill(color);
+  g.closePath();
+  g.beginFill(color);
+  g.endFill();
   return g;
 }
 
@@ -34,7 +36,8 @@ export function createStarGraphics(size, color, points = 5) {
     g.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
   }
   g.closePath();
-  g.fill(color);
+  g.beginFill(color);
+  g.endFill();
   return g;
 }
 
@@ -46,13 +49,15 @@ export function createFlowerGraphics(size, color, petals = 6) {
     const angle = (Math.PI * 2 / petals) * i;
     const px = Math.cos(angle) * size * 0.5;
     const py = Math.sin(angle) * size * 0.5;
-    g.circle(px, py, petalSize);
-    g.fill(color);
+    g.beginFill(color);
+    g.drawCircle(px, py, petalSize);
+    g.endFill();
   }
 
   // Center
-  g.circle(0, 0, size * 0.25);
-  g.fill(color);
+  g.beginFill(color);
+  g.drawCircle(0, 0, size * 0.25);
+  g.endFill();
 
   return g;
 }

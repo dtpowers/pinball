@@ -1,5 +1,4 @@
-import Matter from 'matter-js';
-import { createWallSegment } from './obstacles.js';
+import { createObstacles, resetBumpTargets } from './obstacles.js';
 
 const TABLE_W = 720;
 const TABLE_H = 900;
@@ -8,32 +7,35 @@ const LAUNCH_LANE_X = 640;
 let leftFlipperBody;
 let rightFlipperBody;
 let ballBody;
+let engine;
+let obstacles;
+let collisionHandlers = [];
 
 export function initPhysics() {
-  const engine = Matter.Engine.create({
+  engine = Matter.Engine.create({
     gravity: { x: 0, y: 1.2 },
   });
 
   const walls = [];
 
   // Outer boundary walls
-  walls.push(Matter.Bodies.rectangle(TABLE_W / 2, 10, TABLE_W, 20, { isStatic: true, label: 'wall' })); // Top
-  walls.push(Matter.Bodies.rectangle(10, TABLE_H / 2, 20, TABLE_H, { isStatic: true, label: 'wall' })); // Left
-  walls.push(Matter.Bodies.rectangle(TABLE_W - 10, TABLE_H / 2, 20, TABLE_H, { isStatic: true, label: 'wall' })); // Right
+  walls.push(Matter.Bodies.rectangle(TABLE_W / 2, 10, TABLE_W, 20, { isStatic: true, label: 'wall' }));
+  walls.push(Matter.Bodies.rectangle(10, TABLE_H / 2, 20, TABLE_H, { isStatic: true, label: 'wall' }));
+  walls.push(Matter.Bodies.rectangle(TABLE_W - 10, TABLE_H / 2, 20, TABLE_H, { isStatic: true, label: 'wall' }));
 
   // Bottom walls with drain gap
-  walls.push(Matter.Bodies.rectangle(200, TABLE_H - 10, 240, 20, { isStatic: true, label: 'wall' })); // Bottom left
-  walls.push(Matter.Bodies.rectangle(520, TABLE_H - 10, 200, 20, { isStatic: true, label: 'wall' })); // Bottom right
+  walls.push(Matter.Bodies.rectangle(190, TABLE_H - 10, 220, 20, { isStatic: true, label: 'wall' }));
+  walls.push(Matter.Bodies.rectangle(530, TABLE_H - 10, 190, 20, { isStatic: true, label: 'wall' }));
 
   // Angled funnels to guide ball to drain
-  walls.push(createWallSegment(120, TABLE_H - 120, 280, TABLE_H - 5));
-  walls.push(createWallSegment(600, TABLE_H - 120, 440, TABLE_H - 5));
+  walls.push(createDiWall(120, TABLE_H - 130, 270, TABLE_H - 5));
+  walls.push(createDiWall(600, TABLE_H - 130, 450, TABLE_H - 5));
 
   // Launch lane separator
-  walls.push(Matter.Bodies.rectangle(LAUNCH_LANE_X + 20, TABLE_H - 250, 10, 500, { isStatic: true, label: 'wall' }));
+  walls.push(Matter.Bodies.rectangle(LAUNCH_LANE_X + 20, TABLE_H - 280, 10, 520, { isStatic: true, label: 'wall' }));
 
   // Launch lane top curve
-  walls.push(Matter.Bodies.circle(LAUNCH_LANE_X + 10, 80, 25, { isStatic: true, label: 'wall' }));
+  walls.push(Matter.Bodies.circle(LAUNCH_LANE_X + 10, 70, 25, { isStatic: true, label: 'wall' }));
 
   Matter.Composite.add(engine.world, walls);
 
@@ -46,6 +48,7 @@ export function initPhysics() {
     label: 'leftFlipper',
     chamfer: { radius: 8 },
     density: 0.01,
+    frictionStatic: 0.5,
   });
 
   const leftPivot = Matter.Constraint.create({
@@ -54,13 +57,13 @@ export function initPhysics() {
     pointB: { x: -flipperW / 2 + 15, y: 0 },
     stiffness: 1,
     length: 0,
-    render: { visible: false },
   });
 
   rightFlipperBody = Matter.Bodies.rectangle(450, flipperY, flipperW, flipperH, {
     label: 'rightFlipper',
     chamfer: { radius: 8 },
     density: 0.01,
+    frictionStatic: 0.5,
   });
 
   const rightPivot = Matter.Constraint.create({
@@ -69,7 +72,6 @@ export function initPhysics() {
     pointB: { x: flipperW / 2 - 15, y: 0 },
     stiffness: 1,
     length: 0,
-    render: { visible: false },
   });
 
   // Stopper circles to limit flipper rotation
@@ -82,7 +84,47 @@ export function initPhysics() {
     leftStopper, rightStopper,
   ]);
 
+  // Create obstacles
+  obstacles = createObstacles(engine);
+
+  // Collision events
+  Matter.Events.on(engine, 'collisionStart', handleCollisions);
+
   return engine;
+}
+
+function createDiWall(x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const length = Math.sqrt(dx * dx + dy * dy);
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2;
+  const angle = Math.atan2(dy, dx);
+
+  return Matter.Bodies.rectangle(cx, cy, length, 10, {
+    isStatic: true,
+    label: 'wall',
+    angle,
+  });
+}
+
+function handleCollisions(event) {
+  event.pairs.forEach(pair => {
+    const labels = [pair.bodyA.label, pair.bodyB.label];
+
+    // Ball must be involved
+    if (!labels.includes('ball')) return;
+
+    const other = pair.bodyA.label === 'ball' ? pair.bodyB : pair.bodyA;
+
+    for (const handler of collisionHandlers) {
+      handler(other, pair);
+    }
+  });
+}
+
+export function onCollision(cb) {
+  collisionHandlers.push(cb);
 }
 
 export function createBall() {
@@ -93,13 +135,13 @@ export function createBall() {
     frictionAir: 0.001,
     density: 0.004,
   });
-  Matter.Composite.add(window._engine.world, ballBody);
+  Matter.Composite.add(engine.world, ballBody);
   return ballBody;
 }
 
 export function removeBall() {
   if (ballBody) {
-    Matter.Composite.remove(window._engine.world, ballBody);
+    Matter.Composite.remove(engine.world, ballBody);
     ballBody = null;
   }
 }
@@ -107,10 +149,9 @@ export function removeBall() {
 export function getBallBody() { return ballBody; }
 export function getLeftFlipper() { return leftFlipperBody; }
 export function getRightFlipper() { return rightFlipperBody; }
+export function getObstacles() { return obstacles; }
 
 export function applyFlipperForce(activeLeft, activeRight) {
-  const FORCE = 0.06;
-
   if (activeLeft && leftFlipperBody) {
     Matter.Body.setAngularVelocity(leftFlipperBody, -0.45);
   }
@@ -118,27 +159,28 @@ export function applyFlipperForce(activeLeft, activeRight) {
     Matter.Body.setAngularVelocity(rightFlipperBody, 0.45);
   }
 
+  // Return to rest position
   if (!activeLeft && leftFlipperBody) {
-    const currentAngle = leftFlipperBody.angle;
-    if (currentAngle > -0.3) {
-      Matter.Body.setAngularVelocity(leftFlipperBody, 0.15);
+    const angle = leftFlipperBody.angle;
+    if (angle > -0.35) {
+      Matter.Body.setAngularVelocity(leftFlipperBody, 0.12);
     }
   }
   if (!activeRight && rightFlipperBody) {
-    const currentAngle = rightFlipperBody.angle;
-    if (currentAngle < 0.3) {
-      Matter.Body.setAngularVelocity(rightFlipperBody, -0.15);
+    const angle = rightFlipperBody.angle;
+    if (angle < 0.35) {
+      Matter.Body.setAngularVelocity(rightFlipperBody, -0.12);
     }
   }
 }
 
 export function launchBall(power) {
   if (!ballBody) return;
-  const force = 0.015 + (power / 100) * 0.06;
+  const force = 0.012 + (power / 100) * 0.055;
   Matter.Body.applyForce(ballBody, ballBody.position, { x: 0, y: -force });
 }
 
-export function updatePhysics(engine) {
+export function updatePhysics() {
   Matter.Engine.update(engine, 1000 / 60);
 }
 
@@ -153,4 +195,8 @@ export function resetBallPosition() {
     Matter.Body.setVelocity(ballBody, { x: 0, y: 0 });
     Matter.Body.setAngularVelocity(ballBody, 0);
   }
+}
+
+export function resetObstacles() {
+  resetBumpTargets(obstacles);
 }
