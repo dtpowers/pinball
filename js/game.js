@@ -41,7 +41,6 @@ export function initGame(app, engine, sound) {
   // Collision scoring and sound
   onCollision((body) => {
     const label = body.label;
-    const now = Date.now();
 
     if (label === 'bumper') {
       addScore(body.plugin?.score || 100);
@@ -70,6 +69,9 @@ export function initGame(app, engine, sound) {
       showScore(getScore());
     }
   });
+
+  // Start in IDLE — ball is created now
+  transitionTo(STATES.IDLE);
 
   function transitionTo(newState) {
     state = newState;
@@ -151,6 +153,7 @@ export function initGame(app, engine, sound) {
     }
   }
   function deactivateLeftFlipper() { leftFlipperActive = false; }
+
   function activateRightFlipper() {
     if (state === STATES.PLAYING) {
       rightFlipperActive = true;
@@ -179,17 +182,18 @@ export function initGame(app, engine, sound) {
       updateLaunch();
     }
 
+    // Always update physics (so ball doesn't drift during idle)
+    updatePhysics();
+
     if (state === STATES.PLAYING) {
       applyFlipperForce(leftFlipperActive, rightFlipperActive);
 
-      if (isBallDead()) {
+      if (isBallDead() && !ballDeadTimer) {
         transitionTo(STATES.BALL_DEAD);
       }
     }
 
-    updatePhysics();
     syncRender();
-
     requestAnimationFrame(gameLoop);
   }
 

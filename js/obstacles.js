@@ -114,6 +114,9 @@ export function resetBumpTargets(obstacles) {
   obstacles.forEach(o => {
     if (o.label === 'bumpTarget' || o.label === 'rollover') {
       o.plugin.hit = false;
+      if (o.plugin.laneIndex !== undefined) {
+        o.plugin[`hit_${o.plugin.laneIndex}`] = false;
+      }
     }
   });
 }

@@ -9,7 +9,6 @@ let app;
 let gameLayer;
 let uiLayer;
 let ballGraphics;
-let wallGraphicsContainer;
 let obstacleGraphicsContainer;
 let launchButton;
 let leftFlipperBtn;
@@ -23,6 +22,8 @@ let restartBtn;
 let ballBodyRef;
 let flipperBodies;
 let obstacles;
+let tableBorderGraphic;
+let wallGraphics;
 
 const COLORS = {
   background: 0x1a1a2e,
@@ -35,6 +36,7 @@ const COLORS = {
   white: 0xffffff,
   dimGray: 0x333344,
   wallColor: 0x2a2a4a,
+  tableBg: 0x111128,
 };
 
 const SHAPE_COLORS = [
@@ -45,41 +47,78 @@ const SHAPE_COLORS = [
   COLORS.neonYellow,
 ];
 
-let tableScale = 1;
-let tableOffsetX = 0;
-let tableOffsetY = 0;
-
 export function initRenderer(container) {
-  return new PIXI.Application({
+  app = new PIXI.Application({
     width: container.clientWidth || window.innerWidth,
     height: container.clientHeight || window.innerHeight,
     backgroundColor: COLORS.background,
     antialias: true,
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
-  }).then(a => {
-    app = a;
-    container.appendChild(app.view);
-
-    gameLayer = new PIXI.Container();
-    uiLayer = new PIXI.Container();
-    app.stage.addChild(gameLayer);
-    app.stage.addChild(uiLayer);
-
-    wallGraphicsContainer = new PIXI.Container();
-    obstacleGraphicsContainer = new PIXI.Container();
-    gameLayer.addChild(wallGraphicsContainer);
-    gameLayer.addChild(obstacleGraphicsContainer);
-
-    flipperBodies = { left: null, right: null };
-    obstacles = [];
-
-    createUI();
-    calculateTableTransform();
-    window.addEventListener('resize', calculateTableTransform);
-
-    return app;
   });
+  container.appendChild(app.view);
+
+  gameLayer = new PIXI.Container();
+  uiLayer = new PIXI.Container();
+  app.stage.addChild(gameLayer);
+  app.stage.addChild(uiLayer);
+
+  obstacleGraphicsContainer = new PIXI.Container();
+  gameLayer.addChild(obstacleGraphicsContainer);
+
+  flipperBodies = { left: null, right: null };
+  obstacles = [];
+  wallGraphics = [];
+
+  createTableBackground();
+  createUI();
+
+  // Delay transform until container has real dimensions
+  requestAnimationFrame(() => {
+    calculateTableTransform();
+  });
+  window.addEventListener('resize', calculateTableTransform);
+
+  return app;
+}
+
+function createTableBackground() {
+  // Dark table background
+  tableBorderGraphic = new PIXI.Graphics();
+  tableBorderGraphic.lineStyle(3, COLORS.neonCyan, 0.6);
+  tableBorderGraphic.beginFill(COLORS.tableBg);
+  tableBorderGraphic.drawRoundedRect(0, 0, 720, 900, 10);
+  tableBorderGraphic.endFill();
+  gameLayer.addChild(tableBorderGraphic);
+
+  // Visible wall outlines
+  const walls = new PIXI.Graphics();
+  walls.lineStyle(2, COLORS.neonCyan, 0.35);
+
+  // Outer boundary
+  walls.moveTo(10, 10);
+  walls.lineTo(710, 10);
+  walls.lineTo(710, 890);
+  walls.lineTo(10, 890);
+  walls.closePath();
+
+  // Launch lane divider
+  walls.moveTo(660, 100);
+  walls.lineTo(660, 890);
+
+  // Angled funnels
+  walls.moveTo(120, 770);
+  walls.lineTo(270, 895);
+  walls.moveTo(600, 770);
+  walls.lineTo(450, 895);
+
+  // Bottom walls (drain area)
+  walls.moveTo(80, 890);
+  walls.lineTo(300, 890);
+  walls.moveTo(405, 890);
+  walls.lineTo(710, 890);
+
+  gameLayer.addChild(walls);
 }
 
 function calculateTableTransform() {
@@ -88,16 +127,35 @@ function calculateTableTransform() {
   const screenW = app.screen.width;
   const screenH = app.screen.height;
 
+  if (screenW === 0 || screenH === 0) return;
+
   const scaleX = screenW / (TABLE_W + 40);
   const scaleY = (screenH - 120) / TABLE_H;
-  tableScale = Math.min(scaleX, scaleY);
+  const scale = Math.min(scaleX, scaleY);
 
-  tableOffsetX = (screenW - TABLE_W * tableScale) / 2;
-  tableOffsetY = 20;
+  gameLayer.scale.set(scale);
+  gameLayer.x = (screenW - TABLE_W * scale) / (2 * scale);
+  gameLayer.y = 20 / scale;
 
-  gameLayer.scale.set(tableScale);
-  gameLayer.x = tableOffsetX / tableScale;
-  gameLayer.y = tableOffsetY / tableScale;
+  // Reposition UI elements that are in screen space
+  repositionUI(screenW, screenH);
+}
+
+function repositionUI(w, h) {
+  if (scoreText) { scoreText.x = w / 2; }
+
+  if (launchButton) { launchButton.x = w / 2 - 90; launchButton.y = h - 60 - 25; }
+
+  if (leftFlipperBtn) { leftFlipperBtn.x = w * 0.18 - 45; leftFlipperBtn.y = h - 70 - 45; }
+  if (rightFlipperBtn) { rightFlipperBtn.x = w * 0.82 - 45; rightFlipperBtn.y = h - 70 - 45; }
+
+  if (powerMeter) { powerMeter.x = w / 2 - 10; powerMeter.y = h - 260; }
+  if (powerMeterFill) { powerMeterFill.x = w / 2 - 10; powerMeterFill.y = h - 260; }
+
+  if (gameOverOverlay) {
+    gameOverOverlay.x = w / 2 - 200;
+    gameOverOverlay.y = h / 2 - 130;
+  }
 }
 
 export function setFlipperBodies(left, right) {
@@ -115,7 +173,7 @@ export function setFlipperBodies(left, right) {
 
 function createFlipperGraphic(color) {
   const g = new PIXI.Graphics();
-  g.lineStyle(1.5, COLORS.white);
+  g.lineStyle(2, COLORS.white);
   g.beginFill(color);
   g.drawRoundedRect(-55, -9, 110, 18, 8);
   g.endFill();
@@ -126,16 +184,12 @@ export function setBallRef(body) {
   ballBodyRef = body;
   if (!ballGraphics) {
     ballGraphics = new PIXI.Graphics();
-    gDrawCircleStroke(ballGraphics, 0, 0, 10, COLORS.white, COLORS.neonCyan, 2);
+    ballGraphics.lineStyle(2, COLORS.neonCyan);
+    ballGraphics.beginFill(COLORS.white);
+    ballGraphics.drawCircle(0, 0, 10);
+    ballGraphics.endFill();
     gameLayer.addChild(ballGraphics);
   }
-}
-
-function gDrawCircleStroke(g, x, y, r, fillColor, strokeColor, strokeW) {
-  g.lineStyle(strokeW, strokeColor);
-  g.beginFill(fillColor);
-  g.drawCircle(x, y, r);
-  g.endFill();
 }
 
 export function removeBallRef() {
@@ -146,9 +200,14 @@ export function setObstacles(obs) {
   obstacles = obs;
   obs.forEach(body => {
     const graphic = createObstacleGraphic(body);
-    if (graphic) {
+    if (graphic && graphic.visible) {
       obstacleGraphicsContainer.addChild(graphic);
       body._renderGraphic = graphic;
+    } else if (graphic && body.label === 'wall') {
+      // Render wall outlines
+      obstacleGraphicsContainer.addChild(graphic);
+      body._renderGraphic = graphic;
+      wallGraphics.push(graphic);
     }
   });
 }
@@ -220,6 +279,20 @@ function createObstacleGraphic(body) {
     g.drawRoundedRect(-dims.w / 2, -dims.h / 2, dims.w, dims.h, 3);
     g.endFill();
   } else if (label === 'wall') {
+    // Visible wall outline
+    g.lineStyle(2, COLORS.neonCyan, 0.4);
+    g.beginFill(COLORS.wallColor, 0.3);
+    // Use a simple rectangle for walls
+    const verts = body.vertices;
+    if (verts && verts.length > 0) {
+      g.moveTo(verts[0].x - pos.x, verts[0].y - pos.y);
+      for (let i = 1; i < verts.length; i++) {
+        g.lineTo(verts[i].x - pos.x, verts[i].y - pos.y);
+      }
+      g.closePath();
+    }
+    g.endFill();
+    g.visible = true;
     return g;
   }
 
@@ -231,19 +304,16 @@ function createUI() {
   const w = app.screen.width;
   const h = app.screen.height;
 
-  // Score display
   scoreText = new PIXI.Text('0', { fontSize: 28, fill: COLORS.white, fontFamily: 'Arial', fontWeight: 'bold' });
   scoreText.anchor.set(0.5, 0);
   scoreText.x = w / 2;
   scoreText.y = 8;
   uiLayer.addChild(scoreText);
 
-  // Launch button
   launchButton = createButton('PULL BACK', w / 2, h - 60, 180, 50, COLORS.neonCyan);
   launchButton.visible = false;
   uiLayer.addChild(launchButton);
 
-  // Flipper buttons
   leftFlipperBtn = createRoundedButton(w * 0.18, h - 70, 90, 90, COLORS.neonPink);
   leftFlipperBtn.visible = false;
   uiLayer.addChild(leftFlipperBtn);
@@ -252,7 +322,6 @@ function createUI() {
   rightFlipperBtn.visible = false;
   uiLayer.addChild(rightFlipperBtn);
 
-  // Power meter background
   powerMeter = new PIXI.Graphics();
   powerMeter.beginFill(COLORS.dimGray);
   powerMeter.drawRoundedRect(0, 0, 20, 180, 4);
@@ -262,7 +331,6 @@ function createUI() {
   powerMeter.visible = false;
   uiLayer.addChild(powerMeter);
 
-  // Power meter fill
   powerMeterFill = new PIXI.Graphics();
   powerMeterFill.beginFill(COLORS.neonCyan);
   powerMeterFill.drawRoundedRect(0, 0, 20, 180, 4);
@@ -272,7 +340,6 @@ function createUI() {
   powerMeterFill.visible = false;
   uiLayer.addChild(powerMeterFill);
 
-  // Game over overlay
   gameOverOverlay = new PIXI.Container();
 
   const bg = new PIXI.Graphics();
@@ -390,7 +457,6 @@ export function getRightFlipperBtn() { return rightFlipperBtn; }
 export function getRestartBtn() { return restartBtn; }
 
 export function syncRender() {
-  // Sync obstacle graphics
   obstacles.forEach(body => {
     const g = body._renderGraphic;
     if (g && g.parent) {
@@ -403,7 +469,6 @@ export function syncRender() {
     }
   });
 
-  // Sync flippers
   if (flipperBodies.left && flipperBodies.left._renderGraphic) {
     flipperBodies.left._renderGraphic.position.set(flipperBodies.left.position.x, flipperBodies.left.position.y);
     flipperBodies.left._renderGraphic.rotation = flipperBodies.left.angle;
@@ -413,7 +478,6 @@ export function syncRender() {
     flipperBodies.right._renderGraphic.rotation = flipperBodies.right.angle;
   }
 
-  // Sync ball
   if (ballBodyRef && ballGraphics) {
     ballGraphics.position.set(ballBodyRef.position.x, ballBodyRef.position.y);
   }

@@ -14,8 +14,8 @@ python3 -m http.server 3000
 No build, no package manager. Libraries loaded via CDN `<script>` tags. All project JS files use ES module `import`/`export`.
 
 ## Libraries (loaded as globals in index.html)
-- **PixiJS 6.5.10** (`PIXI` global) — WebGL rendering
-- **Matter.js 0.20.0** (`Matter` global) — 2D physics
+- **PixiJS 6.5.10** (`PIXI` global) — from `https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js`
+- **Matter.js 0.20.0** (`Matter` global) — from `https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js`
 
 Do NOT `import` from `'pixi'` or `'matter-js'` — they are globals. Inter-file ES module imports (e.g. `import { foo } from './shapes.js'`) are fine.
 

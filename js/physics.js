@@ -25,7 +25,10 @@ export function initPhysics() {
 
   // Bottom walls with drain gap
   walls.push(Matter.Bodies.rectangle(190, TABLE_H - 10, 220, 20, { isStatic: true, label: 'wall' }));
-  walls.push(Matter.Bodies.rectangle(530, TABLE_H - 10, 190, 20, { isStatic: true, label: 'wall' }));
+  walls.push(Matter.Bodies.rectangle(510, TABLE_H - 10, 210, 20, { isStatic: true, label: 'wall' }));
+
+  // Launch lane bottom (holds ball before launch)
+  walls.push(Matter.Bodies.rectangle(LAUNCH_LANE_X + 45, TABLE_H - 5, 80, 15, { isStatic: true, label: 'wall' }));
 
   // Angled funnels to guide ball to drain
   walls.push(createDiWall(120, TABLE_H - 130, 270, TABLE_H - 5));
@@ -34,12 +37,12 @@ export function initPhysics() {
   // Launch lane separator
   walls.push(Matter.Bodies.rectangle(LAUNCH_LANE_X + 20, TABLE_H - 280, 10, 520, { isStatic: true, label: 'wall' }));
 
-  // Launch lane top curve
+  // Launch lane top curve — redirects ball left into play area
   walls.push(Matter.Bodies.circle(LAUNCH_LANE_X + 10, 70, 25, { isStatic: true, label: 'wall' }));
 
   Matter.Composite.add(engine.world, walls);
 
-  // Flippers
+  // Flippers — lightweight so angular velocity moves them
   const flipperW = 110;
   const flipperH = 18;
   const flipperY = TABLE_H - 80;
@@ -47,8 +50,9 @@ export function initPhysics() {
   leftFlipperBody = Matter.Bodies.rectangle(310, flipperY, flipperW, flipperH, {
     label: 'leftFlipper',
     chamfer: { radius: 8 },
-    density: 0.01,
-    frictionStatic: 0.5,
+    density: 0.001,
+    frictionStatic: 0,
+    frictionAir: 0.05,
   });
 
   const leftPivot = Matter.Constraint.create({
@@ -62,8 +66,9 @@ export function initPhysics() {
   rightFlipperBody = Matter.Bodies.rectangle(450, flipperY, flipperW, flipperH, {
     label: 'rightFlipper',
     chamfer: { radius: 8 },
-    density: 0.01,
-    frictionStatic: 0.5,
+    density: 0.001,
+    frictionStatic: 0,
+    frictionAir: 0.05,
   });
 
   const rightPivot = Matter.Constraint.create({
@@ -74,14 +79,9 @@ export function initPhysics() {
     length: 0,
   });
 
-  // Stopper circles to limit flipper rotation
-  const leftStopper = Matter.Bodies.circle(270, flipperY + 25, 12, { isStatic: true, isSensor: true, label: 'stopper' });
-  const rightStopper = Matter.Bodies.circle(490, flipperY + 25, 12, { isStatic: true, isSensor: true, label: 'stopper' });
-
   Matter.Composite.add(engine.world, [
     leftFlipperBody, leftPivot,
     rightFlipperBody, rightPivot,
-    leftStopper, rightStopper,
   ]);
 
   // Create obstacles
@@ -111,21 +111,16 @@ function createDiWall(x1, y1, x2, y2) {
 function handleCollisions(event) {
   event.pairs.forEach(pair => {
     const labels = [pair.bodyA.label, pair.bodyB.label];
-
-    // Ball must be involved
     if (!labels.includes('ball')) return;
 
     const other = pair.bodyA.label === 'ball' ? pair.bodyB : pair.bodyA;
-
     for (const handler of collisionHandlers) {
       handler(other, pair);
     }
   });
 }
 
-export function onCollision(cb) {
-  collisionHandlers.push(cb);
-}
+export function onCollision(cb) { collisionHandlers.push(cb); }
 
 export function createBall() {
   ballBody = Matter.Bodies.circle(LAUNCH_LANE_X + 45, TABLE_H - 60, 10, {
@@ -152,31 +147,32 @@ export function getRightFlipper() { return rightFlipperBody; }
 export function getObstacles() { return obstacles; }
 
 export function applyFlipperForce(activeLeft, activeRight) {
+  // Activate: set strong upward angular velocity
   if (activeLeft && leftFlipperBody) {
-    Matter.Body.setAngularVelocity(leftFlipperBody, -0.45);
+    Matter.Body.setAngularVelocity(leftFlipperBody, -0.5);
   }
   if (activeRight && rightFlipperBody) {
-    Matter.Body.setAngularVelocity(rightFlipperBody, 0.45);
+    Matter.Body.setAngularVelocity(rightFlipperBody, 0.5);
   }
 
-  // Return to rest position
+  // Return to rest: gentle opposite rotation when not active
   if (!activeLeft && leftFlipperBody) {
     const angle = leftFlipperBody.angle;
     if (angle > -0.35) {
-      Matter.Body.setAngularVelocity(leftFlipperBody, 0.12);
+      Matter.Body.setAngularVelocity(leftFlipperBody, 0.15);
     }
   }
   if (!activeRight && rightFlipperBody) {
     const angle = rightFlipperBody.angle;
     if (angle < 0.35) {
-      Matter.Body.setAngularVelocity(rightFlipperBody, -0.12);
+      Matter.Body.setAngularVelocity(rightFlipperBody, -0.15);
     }
   }
 }
 
 export function launchBall(power) {
   if (!ballBody) return;
-  const force = 0.012 + (power / 100) * 0.055;
+  const force = 0.015 + (power / 100) * 0.065;
   Matter.Body.applyForce(ballBody, ballBody.position, { x: 0, y: -force });
 }
 
