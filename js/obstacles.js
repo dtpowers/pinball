@@ -29,7 +29,7 @@ export function createObstacles(engine) {
     obstacles.push(body);
   });
 
-  // Slingshots (angled triangles near flippers)
+  // Slingshots (angled rectangles near flippers)
   const slingshots = [
     { x: 165, y: 560, w: 16, h: 90, label: 'slingshot', angle: 0.3 },
     { x: 545, y: 560, w: 16, h: 90, label: 'slingshot', angle: -0.3 },
@@ -45,7 +45,7 @@ export function createObstacles(engine) {
     obstacles.push(body);
   });
 
-  // Bump targets (thin rectangles, one-time hit)
+  // Bump targets (thin rectangles, one-time hit per ball)
   const bumpTargets = [
     { x: 300, y: 430, w: 60, h: 8, label: 'bumpTarget', angle: 0 },
     { x: 300, y: 465, w: 60, h: 8, label: 'bumpTarget', angle: 0 },
@@ -78,7 +78,7 @@ export function createObstacles(engine) {
   const rampSegments = [
     { x1: 60, y1: 680, x2: 60, y2: 450 },    // Straight up left edge
     { x1: 60, y1: 450, x2: 140, y2: 300 },   // Curve toward center-top
-    { x1: 140, y1: 300, x2: 250, y2: 100 },   // Final ascent
+    { x1: 140, y1: 300, x2: 250, y2: 100 },   // Final ascent (scores)
   ];
   rampSegments.forEach((s, i) => {
     const dx = s.x2 - s.x1;
@@ -88,12 +88,13 @@ export function createObstacles(engine) {
     const cy = (s.y1 + s.y2) / 2;
     const angle = Math.atan2(dy, dx);
 
+    const isScoring = i === rampSegments.length - 1;
     const body = Matter.Bodies.rectangle(cx, cy, length, 10, {
       isStatic: true,
-      label: i === rampSegments.length - 1 ? 'ramp' : 'wall',
+      label: isScoring ? 'ramp' : 'wall',
       angle,
       restitution: 0.3,
-      plugin: i === rampSegments.length - 1 ? { score: SCORES.ramp, dims: { w: length, h: 10 } } : {},
+      plugin: isScoring ? { score: SCORES.ramp, dims: { w: length, h: 10 } } : {},
     });
     obstacles.push(body);
   });
@@ -111,12 +112,15 @@ export function createObstacles(engine) {
 }
 
 export function resetBumpTargets(obstacles) {
-  obstacles.forEach(o => {
-    if (o.label === 'bumpTarget' || o.label === 'rollover') {
-      o.plugin.hit = false;
-      if (o.plugin.laneIndex !== undefined) {
-        o.plugin[`hit_${o.plugin.laneIndex}`] = false;
-      }
+  obstacles.forEach(body => {
+    const plugin = body.plugin;
+    if (!plugin) return;
+
+    if (body.label === 'bumpTarget') {
+      plugin.hit = false;
+    }
+    if (body.label === 'rollover') {
+      plugin.hit = false;
     }
   });
 }

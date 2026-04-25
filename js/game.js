@@ -1,6 +1,6 @@
 import {
   createBall, removeBall, launchBall, updatePhysics,
-  applyFlipperForce, isBallDead, resetBallPosition,
+  updateFlippers, isBallDead, resetBallPosition,
   getBallBody, getLeftFlipper, getRightFlipper, getObstacles,
   resetObstacles, onCollision,
 } from './physics.js';
@@ -22,6 +22,7 @@ const STATES = {
 };
 
 const TOTAL_BALLS = 3;
+const BALL_DEAD_DELAY = 1500;
 
 export function initGame(app, engine, sound) {
   let state = STATES.IDLE;
@@ -41,36 +42,36 @@ export function initGame(app, engine, sound) {
   // Collision scoring and sound
   onCollision((body) => {
     const label = body.label;
+    const plugin = body.plugin;
 
     if (label === 'bumper') {
-      addScore(body.plugin?.score || 100);
+      addScore(plugin?.score || 100);
       sound.playBumper();
       showScore(getScore());
     } else if (label === 'slingshot') {
-      addScore(body.plugin?.score || 25);
+      addScore(plugin?.score || 25);
       sound.playSlingshot();
       showScore(getScore());
-    } else if (label === 'bumpTarget' && !body.plugin?.hit) {
-      body.plugin.hit = true;
-      addScore(body.plugin?.score || 50);
+    } else if (label === 'bumpTarget' && !(plugin?.hit)) {
+      plugin.hit = true;
+      addScore(plugin?.score || 50);
       sound.playScore();
       showScore(getScore());
     } else if (label === 'rollover') {
-      const idx = body.plugin?.laneIndex;
-      if (idx !== undefined && !body.plugin[`hit_${idx}`]) {
-        body.plugin[`hit_${idx}`] = true;
-        addScore(body.plugin?.score || 25);
+      const idx = plugin?.laneIndex;
+      if (idx !== undefined && !(plugin?.hit)) {
+        plugin.hit = true;
+        addScore(plugin?.score || 25);
         sound.playScore();
         showScore(getScore());
       }
     } else if (label === 'ramp') {
-      addScore(body.plugin?.score || 500);
+      addScore(plugin?.score || 500);
       sound.playBumper();
       showScore(getScore());
     }
   });
 
-  // Start in IDLE — ball is created now
   transitionTo(STATES.IDLE);
 
   function transitionTo(newState) {
@@ -106,12 +107,13 @@ export function initGame(app, engine, sound) {
         ballsRemaining--;
         sound.playBallDeath();
         ballDeadTimer = setTimeout(() => {
+          ballDeadTimer = null;
           if (ballsRemaining <= 0) {
             transitionTo(STATES.GAME_OVER);
           } else {
             transitionTo(STATES.IDLE);
           }
-        }, 1500);
+        }, BALL_DEAD_DELAY);
         break;
 
       case STATES.GAME_OVER:
@@ -144,23 +146,21 @@ export function initGame(app, engine, sound) {
   }
 
   function activateLeftFlipper() {
-    if (state === STATES.PLAYING) {
-      leftFlipperActive = true;
-      if (Date.now() - flipperSoundCooldown > 200) {
-        sound.playFlipper();
-        flipperSoundCooldown = Date.now();
-      }
+    if (state !== STATES.PLAYING) return;
+    leftFlipperActive = true;
+    if (Date.now() - flipperSoundCooldown > 200) {
+      sound.playFlipper();
+      flipperSoundCooldown = Date.now();
     }
   }
   function deactivateLeftFlipper() { leftFlipperActive = false; }
 
   function activateRightFlipper() {
-    if (state === STATES.PLAYING) {
-      rightFlipperActive = true;
-      if (Date.now() - flipperSoundCooldown > 200) {
-        sound.playFlipper();
-        flipperSoundCooldown = Date.now();
-      }
+    if (state !== STATES.PLAYING) return;
+    rightFlipperActive = true;
+    if (Date.now() - flipperSoundCooldown > 200) {
+      sound.playFlipper();
+      flipperSoundCooldown = Date.now();
     }
   }
   function deactivateRightFlipper() { rightFlipperActive = false; }
@@ -182,11 +182,18 @@ export function initGame(app, engine, sound) {
       updateLaunch();
     }
 
-    // Always update physics (so ball doesn't drift during idle)
     updatePhysics();
 
     if (state === STATES.PLAYING) {
-      applyFlipperForce(leftFlipperActive, rightFlipperActive);
+      updateFlippers(leftFlipperActive, rightFlipperActive);
+
+      // Ball fell back into launch lane — allow relaunch
+      const ball = getBallBody();
+      if (ball && ball.position.x > 675 && ball.position.y > 700) {
+        transitionTo(STATES.IDLE);
+        requestAnimationFrame(gameLoop);
+        return;
+      }
 
       if (isBallDead() && !ballDeadTimer) {
         transitionTo(STATES.BALL_DEAD);

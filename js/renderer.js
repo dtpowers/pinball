@@ -22,8 +22,6 @@ let restartBtn;
 let ballBodyRef;
 let flipperBodies;
 let obstacles;
-let tableBorderGraphic;
-let wallGraphics;
 
 const COLORS = {
   background: 0x1a1a2e,
@@ -63,10 +61,10 @@ export function initRenderer(container) {
   app.stage.addChild(gameLayer);
   app.stage.addChild(uiLayer);
 
-  obstacleGraphicsContainer = new PIXI.Container();
   flipperBodies = { left: null, right: null };
   obstacles = [];
-  wallGraphics = [];
+
+  obstacleGraphicsContainer = new PIXI.Container();
 
   createTableBackground();
   gameLayer.addChild(obstacleGraphicsContainer);
@@ -82,13 +80,12 @@ export function initRenderer(container) {
 }
 
 function createTableBackground() {
-  // Dark table background
-  tableBorderGraphic = new PIXI.Graphics();
-  tableBorderGraphic.lineStyle(3, COLORS.neonCyan, 0.6);
-  tableBorderGraphic.beginFill(COLORS.tableBg);
-  tableBorderGraphic.drawRoundedRect(0, 0, 720, 900, 10);
-  tableBorderGraphic.endFill();
-  gameLayer.addChild(tableBorderGraphic);
+  const bg = new PIXI.Graphics();
+  bg.lineStyle(3, COLORS.neonCyan, 0.6);
+  bg.beginFill(COLORS.tableBg);
+  bg.drawRoundedRect(0, 0, 720, 900, 10);
+  bg.endFill();
+  gameLayer.addChild(bg);
 
   // Visible wall outlines
   const walls = new PIXI.Graphics();
@@ -136,21 +133,16 @@ function calculateTableTransform() {
   gameLayer.x = (screenW - TABLE_W * scale) / (2 * scale);
   gameLayer.y = 20 / scale;
 
-  // Reposition UI elements that are in screen space
   repositionUI(screenW, screenH);
 }
 
 function repositionUI(w, h) {
-  if (scoreText) { scoreText.x = w / 2; }
-
+  if (scoreText) scoreText.x = w / 2;
   if (launchButton) { launchButton.x = w / 2 - 90; launchButton.y = h - 60 - 25; }
-
   if (leftFlipperBtn) { leftFlipperBtn.x = w * 0.18 - 45; leftFlipperBtn.y = h - 70 - 45; }
   if (rightFlipperBtn) { rightFlipperBtn.x = w * 0.82 - 45; rightFlipperBtn.y = h - 70 - 45; }
-
   if (powerMeter) { powerMeter.x = w / 2 - 10; powerMeter.y = h - 260; }
   if (powerMeterFill) { powerMeterFill.x = w / 2 - 10; powerMeterFill.y = h - 260; }
-
   if (gameOverOverlay) {
     gameOverOverlay.x = w / 2 - 200;
     gameOverOverlay.y = h / 2 - 130;
@@ -202,11 +194,6 @@ export function setObstacles(obs) {
     if (graphic && graphic.visible) {
       obstacleGraphicsContainer.addChild(graphic);
       body._renderGraphic = graphic;
-    } else if (graphic && body.label === 'wall') {
-      // Render wall outlines
-      obstacleGraphicsContainer.addChild(graphic);
-      body._renderGraphic = graphic;
-      wallGraphics.push(graphic);
     }
   });
 }
@@ -217,85 +204,82 @@ function createObstacleGraphic(body) {
   const pos = body.position;
 
   if (label === 'bumper') {
-    const r = body.circleRadius || 30;
-    const colorIdx = Math.abs(pos.x + pos.y) % SHAPE_COLORS.length;
-    const color = SHAPE_COLORS[colorIdx];
-
-    const scoreLabel = body.plugin?.scoreLabel;
-    if (scoreLabel === 'topStar') {
-      const shape = createStarGraphics(r * 0.9, color);
-      shape.position.set(pos.x, pos.y);
-      obstacleGraphicsContainer.addChild(shape);
-      g.lineStyle(2, color);
-      g.beginFill(0x1a1a2e);
-      g.drawCircle(0, 0, r);
-      g.endFill();
-      body._shapeGraphic = shape;
-    } else if (scoreLabel === 'leftHeart') {
-      const shape = createHeartGraphics(r * 0.8, color);
-      shape.position.set(pos.x, pos.y);
-      obstacleGraphicsContainer.addChild(shape);
-      g.lineStyle(2, color);
-      g.beginFill(0x1a1a2e);
-      g.drawCircle(0, 0, r);
-      g.endFill();
-      body._shapeGraphic = shape;
-    } else if (scoreLabel === 'rightMoon') {
-      const shape = createMoonGraphics(r * 0.9, color);
-      shape.position.set(pos.x, pos.y);
-      obstacleGraphicsContainer.addChild(shape);
-      g.lineStyle(2, color);
-      g.beginFill(0x1a1a2e);
-      g.drawCircle(0, 0, r);
-      g.endFill();
-      body._shapeGraphic = shape;
-    } else {
-      g.beginFill(color);
-      g.drawCircle(0, 0, r);
-      g.endFill();
-    }
-  } else if (label === 'slingshot') {
-    const dims = body.plugin?.dims || { w: 16, h: 90 };
-    g.lineStyle(1, COLORS.white);
-    g.beginFill(COLORS.pastelLavender);
-    g.drawRoundedRect(-dims.w / 2, -dims.h / 2, dims.w, dims.h, 4);
-    g.endFill();
-  } else if (label === 'bumpTarget') {
-    const dims = body.plugin?.dims || { w: 60, h: 8 };
-    g.lineStyle(1, COLORS.white);
-    g.beginFill(COLORS.pastelMint);
-    g.drawRoundedRect(-dims.w / 2, -dims.h / 2, dims.w, dims.h, 3);
-    g.endFill();
-  } else if (label === 'rollover') {
-    const dims = body.plugin?.dims || { w: 40, h: 6 };
-    g.beginFill(COLORS.neonYellow);
-    g.drawRoundedRect(-dims.w / 2, -dims.h / 2, dims.w, dims.h, 2);
-    g.endFill();
-  } else if (label === 'ramp') {
-    const dims = body.plugin?.dims || { w: 50, h: 10 };
-    g.lineStyle(1.5, COLORS.white);
-    g.beginFill(COLORS.neonPink);
-    g.drawRoundedRect(-dims.w / 2, -dims.h / 2, dims.w, dims.h, 3);
-    g.endFill();
-  } else if (label === 'wall') {
-    // Visible wall outline
-    g.lineStyle(2, COLORS.neonCyan, 0.4);
-    g.beginFill(COLORS.wallColor, 0.3);
-    // Use a simple rectangle for walls
-    const verts = body.vertices;
-    if (verts && verts.length > 0) {
-      g.moveTo(verts[0].x - pos.x, verts[0].y - pos.y);
-      for (let i = 1; i < verts.length; i++) {
-        g.lineTo(verts[i].x - pos.x, verts[i].y - pos.y);
-      }
-      g.closePath();
-    }
-    g.endFill();
-    g.visible = true;
-    return g;
+    return createBumperGraphic(g, body, pos);
+  } if (label === 'slingshot') {
+    return createRectGraphic(g, COLORS.pastelLavender, body.plugin?.dims || { w: 16, h: 90 }, 1);
+  } if (label === 'bumpTarget') {
+    return createRectGraphic(g, COLORS.pastelMint, body.plugin?.dims || { w: 60, h: 8 }, 1);
+  } if (label === 'rollover') {
+    return createRectGraphic(g, COLORS.neonYellow, body.plugin?.dims || { w: 40, h: 6 }, 0);
+  } if (label === 'ramp') {
+    return createRectGraphic(g, COLORS.neonPink, body.plugin?.dims || { w: 50, h: 10 }, 1.5);
+  } if (label === 'wall') {
+    return createWallGraphic(g, body);
   }
 
-  g.visible = label !== 'wall';
+  g.visible = false;
+  return g;
+}
+
+function createBumperGraphic(g, body, pos) {
+  const r = body.circleRadius || 30;
+  const colorIdx = Math.abs(pos.x + pos.y) % SHAPE_COLORS.length;
+  const color = SHAPE_COLORS[colorIdx];
+  const scoreLabel = body.plugin?.scoreLabel;
+
+  if (scoreLabel === 'topStar') {
+    return addShapeToBumper(g, body, pos, r, color, () => createStarGraphics(r * 0.9, color));
+  }
+  if (scoreLabel === 'leftHeart') {
+    return addShapeToBumper(g, body, pos, r, color, () => createHeartGraphics(r * 0.8, color));
+  }
+  if (scoreLabel === 'rightMoon') {
+    return addShapeToBumper(g, body, pos, r, color, () => createMoonGraphics(r * 0.9, color));
+  }
+
+  g.beginFill(color);
+  g.drawCircle(0, 0, r);
+  g.endFill();
+  g.visible = true;
+  return g;
+}
+
+function addShapeToBumper(g, body, pos, r, color, createShape) {
+  const shape = createShape();
+  shape.position.set(pos.x, pos.y);
+  obstacleGraphicsContainer.addChild(shape);
+  g.lineStyle(2, color);
+  g.beginFill(0x1a1a2e);
+  g.drawCircle(0, 0, r);
+  g.endFill();
+  body._shapeGraphic = shape;
+  g.visible = true;
+  return g;
+}
+
+function createRectGraphic(g, color, dims, lineWidth) {
+  if (lineWidth) g.lineStyle(lineWidth, COLORS.white);
+  g.beginFill(color);
+  g.drawRoundedRect(-dims.w / 2, -dims.h / 2, dims.w, dims.h, lineWidth ? 3 : 2);
+  g.endFill();
+  g.visible = true;
+  return g;
+}
+
+function createWallGraphic(g, body) {
+  g.lineStyle(2, COLORS.neonCyan, 0.4);
+  g.beginFill(COLORS.wallColor, 0.3);
+  const verts = body.vertices;
+  if (verts && verts.length > 0) {
+    const pos = body.position;
+    g.moveTo(verts[0].x - pos.x, verts[0].y - pos.y);
+    for (let i = 1; i < verts.length; i++) {
+      g.lineTo(verts[i].x - pos.x, verts[i].y - pos.y);
+    }
+    g.closePath();
+  }
+  g.endFill();
+  g.visible = true;
   return g;
 }
 
@@ -456,28 +440,33 @@ export function getRightFlipperBtn() { return rightFlipperBtn; }
 export function getRestartBtn() { return restartBtn; }
 
 export function syncRender() {
-  obstacles.forEach(body => {
+  // Sync obstacles
+  for (let i = 0; i < obstacles.length; i++) {
+    const body = obstacles[i];
     const g = body._renderGraphic;
-    if (g && g.parent) {
-      g.position.set(body.position.x, body.position.y);
-      g.rotation = body.angle;
+    if (!g || !g.parent) continue;
 
-      if (body._shapeGraphic) {
-        body._shapeGraphic.position.set(body.position.x, body.position.y);
-      }
+    g.position.set(body.position.x, body.position.y);
+    g.rotation = body.angle;
+
+    if (body._shapeGraphic) {
+      body._shapeGraphic.position.set(body.position.x, body.position.y);
     }
-  });
-
-  if (flipperBodies.left && flipperBodies.left._renderGraphic) {
-    flipperBodies.left._renderGraphic.position.set(flipperBodies.left.position.x, flipperBodies.left.position.y);
-    flipperBodies.left._renderGraphic.rotation = flipperBodies.left.angle;
-  }
-  if (flipperBodies.right && flipperBodies.right._renderGraphic) {
-    flipperBodies.right._renderGraphic.position.set(flipperBodies.right.position.x, flipperBodies.right.position.y);
-    flipperBodies.right._renderGraphic.rotation = flipperBodies.right.angle;
   }
 
+  // Sync flippers
+  syncFlipper(flipperBodies.left);
+  syncFlipper(flipperBodies.right);
+
+  // Sync ball
   if (ballBodyRef && ballGraphics) {
     ballGraphics.position.set(ballBodyRef.position.x, ballBodyRef.position.y);
+  }
+}
+
+function syncFlipper(body) {
+  if (body && body._renderGraphic && body._renderGraphic.parent) {
+    body._renderGraphic.position.set(body.position.x, body.position.y);
+    body._renderGraphic.rotation = body.angle;
   }
 }
