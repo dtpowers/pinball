@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code when working with this pinball game project.
+This file provides guidance to Claude Code (claude.ai/code) when working with this pinball game project.
 
 ## Project
 Browser-based pinball game (marketing tie-in for [Earkandi](https://earkandi.net/)). Fully client-side, zero backend, mobile/tablet first with desktop keyboard support.
@@ -35,6 +35,10 @@ Do NOT `import` from `'pixi'` or `'matter-js'` — they are globals. Inter-file 
 ## Game States
 `IDLE` (launch button) → `LAUNCHING` (hold to charge power) → `PLAYING` (flippers active, scoring) → `BALL_DEAD` (1.5s pause) → `GAME_OVER` (high score + restart)
 
+## Controls
+- **Desktop**: A/← = left flipper, D/→ = right flipper, Space = launch (hold for power)
+- **Mobile**: Touch buttons on canvas — left/right flipper circles, launch button, power meter
+
 ## Design Decisions (Locked)
 - Flippers stay while held, drop on release.
 - Brand shapes as obstacle shapes (hearts, moons, stars, flowers).
@@ -42,13 +46,19 @@ Do NOT `import` from `'pixi'` or `'matter-js'` — they are globals. Inter-file 
 - 3 balls, 720×900 game world, asymmetric (ramp left, launch lane right).
 - Colors: `#1a1a2e` bg, neon pink `#ff6b9d`, cyan `#00d4ff`, lavender `#c8a2ff`, mint `#a8e6cf`, yellow `#ffe66d`.
 
-## Current State (2026-04-25) — INCOMPLETE
-**BLOCKING:** Started migrating from PixiJS v7 to v6 but did not finish. `renderer.js` still uses v7 Graphics API (`g.roundRect().fill()`, `g.stroke()`, `new PIXI.Text({text, style})`, `eventMode`). Must convert to v6:
-- `g.beginFill(color)` / `g.drawRoundedRect()` / `g.endFill()`
-- `g.lineStyle(width, color)`
-- `new PIXI.Text(text, {fontSize, fill})`
-- `container.interactive = true`
+## Scoring
+| Obstacle | Points | Reset |
+|----------|--------|-------|
+| Bumper | 100 | Every hit |
+| Slingshot | 25 | Every hit |
+| Bump Target | 50 | On ball death |
+| Rollover | 25 | On ball death |
+| Ramp | 500 | Every hit |
 
-Also: `physics.js` and `obstacles.js` have `import Matter from 'matter-js'` — remove, `Matter` is global. `shapes.js` has `import * as PIXI from 'pixi'` — remove, `PIXI` is global.
-
-Full implementation plan: [PLAN.md](PLAN.md)
+## Known Remaining Work
+See [PLAN.md](PLAN.md) for the full implementation plan. Key polish items:
+- Neon glow effects on obstacles
+- Ball trail/glow effect
+- Visual feedback on bumper hit (flash/bounce animation)
+- Ball count display (3, 2, 1)
+- Additional sound polish (bump target hit, ramp ascent sound)

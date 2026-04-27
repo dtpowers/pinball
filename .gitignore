@@ -1,0 +1,18 @@
+# Playwright MCP artifacts
+.playwright-mcp/
+playwright-check.js
+
+# Screenshots from debugging/testing
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
