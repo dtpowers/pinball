@@ -9,8 +9,8 @@ const FLIPPER_REST_LEFT = 0.35;    // ~20° down (left)
 const FLIPPER_REST_RIGHT = -0.35;  // mirrored
 const FLIPPER_ACTIVE_LEFT = -0.8;  // ~45° up (left)
 const FLIPPER_ACTIVE_RIGHT = 0.8;  // mirrored
-const FLIPPER_UP_LERP = 0.15;      // lerp factor on press — snappy
-const FLIPPER_DOWN_LERP = 0.06;    // lerp factor on release — gentle
+const FLIPPER_UP_SPEED = 5.0;      // radians per second — snappy
+const FLIPPER_DOWN_SPEED = 2.0;    // radians per second — gentle
 
 let leftFlipperBody;
 let rightFlipperBody;
@@ -74,9 +74,12 @@ function createDiWall(x1, y1, x2, y2) {
 function createFlippers() {
   const flipperW = 110;
   const flipperH = 18;
-  const flipperY = TABLE_H - 80;
+  const flipperY = TABLE_H - 100;
+  const pivotOffset = 80; // pivot distance from table center (symmetric)
+  const pivotAnchor = 40; // distance from flipper body center to pivot
 
-  leftFlipperBody = Matter.Bodies.rectangle(310, flipperY, flipperW, flipperH, {
+  // Left flipper: pivot at center - offset, body center + anchor from pivot
+  leftFlipperBody = Matter.Bodies.rectangle(TABLE_W / 2 - pivotOffset + pivotAnchor, flipperY, flipperW, flipperH, {
     label: 'leftFlipper',
     chamfer: { radius: 8 },
     density: 0.0001,
@@ -85,14 +88,15 @@ function createFlippers() {
   });
 
   const leftPivot = Matter.Constraint.create({
-    pointA: { x: 270, y: flipperY },
+    pointA: { x: TABLE_W / 2 - pivotOffset, y: flipperY },
     bodyB: leftFlipperBody,
-    pointB: { x: -flipperW / 2 + 15, y: 0 },
+    pointB: { x: -pivotAnchor, y: 0 },
     stiffness: 1,
     length: 0,
   });
 
-  rightFlipperBody = Matter.Bodies.rectangle(450, flipperY, flipperW, flipperH, {
+  // Right flipper: pivot at center + offset, body center - anchor from pivot (mirrored)
+  rightFlipperBody = Matter.Bodies.rectangle(TABLE_W / 2 + pivotOffset - pivotAnchor, flipperY, flipperW, flipperH, {
     label: 'rightFlipper',
     chamfer: { radius: 8 },
     density: 0.0001,
@@ -101,9 +105,9 @@ function createFlippers() {
   });
 
   const rightPivot = Matter.Constraint.create({
-    pointA: { x: 490, y: flipperY },
+    pointA: { x: TABLE_W / 2 + pivotOffset, y: flipperY },
     bodyB: rightFlipperBody,
-    pointB: { x: flipperW / 2 - 15, y: 0 },
+    pointB: { x: pivotAnchor, y: 0 },
     stiffness: 1,
     length: 0,
   });
@@ -157,22 +161,25 @@ export function getRightFlipper() { return rightFlipperBody; }
 export function getObstacles() { return obstacles; }
 
 /**
- * Updates flipper angles via lerp toward active/rest targets.
- * Directly sets angle to avoid fighting gravity/velocity.
+ * Updates flipper angles toward active/rest targets using elapsed time.
  */
-export function updateFlippers(activeLeft, activeRight) {
+export function updateFlippers(activeLeft, activeRight, dt) {
+  const dtS = Math.min(dt, 0.05); // cap at 50ms to avoid jump on tab-switch
+
   if (leftFlipperBody) {
     const target = activeLeft ? FLIPPER_ACTIVE_LEFT : FLIPPER_REST_LEFT;
-    const lerp = activeLeft ? FLIPPER_UP_LERP : FLIPPER_DOWN_LERP;
+    const speed = activeLeft ? FLIPPER_UP_SPEED : FLIPPER_DOWN_SPEED;
     const current = leftFlipperBody.angle;
-    Matter.Body.setAngle(leftFlipperBody, current + (target - current) * lerp);
+    const factor = 1 - Math.exp(-speed * dtS);
+    Matter.Body.setAngle(leftFlipperBody, current + (target - current) * factor);
   }
 
   if (rightFlipperBody) {
     const target = activeRight ? FLIPPER_ACTIVE_RIGHT : FLIPPER_REST_RIGHT;
-    const lerp = activeRight ? FLIPPER_UP_LERP : FLIPPER_DOWN_LERP;
+    const speed = activeRight ? FLIPPER_UP_SPEED : FLIPPER_DOWN_SPEED;
     const current = rightFlipperBody.angle;
-    Matter.Body.setAngle(rightFlipperBody, current + (target - current) * lerp);
+    const factor = 1 - Math.exp(-speed * dtS);
+    Matter.Body.setAngle(rightFlipperBody, current + (target - current) * factor);
   }
 }
 
@@ -182,8 +189,9 @@ export function launchBall(power) {
   Matter.Body.applyForce(ballBody, ballBody.position, { x: 0, y: -force });
 }
 
-export function updatePhysics() {
-  Matter.Engine.update(engine, 1000 / 60);
+export function updatePhysics(dt) {
+  const dtMs = Math.min(dt, 50) * 1000; // cap at 50ms, convert to ms
+  Matter.Engine.update(engine, dtMs);
 }
 
 export function isBallDead() {
