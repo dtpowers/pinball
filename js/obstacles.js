@@ -12,6 +12,9 @@ export const SCORES = {
 export function createObstacles(engine) {
   const obstacles = [];
 
+  // NOTE: Obstacles temporarily removed for layout redesign. Restore by uncommenting.
+
+  /*
   // Bumpers (circular, high restitution)
   const bumpers = [
     { x: 300, y: 220, r: 30, label: 'bumper', scoreLabel: 'topStar' },
@@ -72,6 +75,7 @@ export function createObstacles(engine) {
     });
     obstacles.push(body);
   });
+  */
 
   Matter.Composite.add(engine.world, obstacles);
   return obstacles;
