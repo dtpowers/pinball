@@ -6,7 +6,6 @@ export const SCORES = {
   bumper: 100,
   slingshot: 25,
   bumpTarget: 50,
-  ramp: 500,
   rollover: 25,
 };
 
@@ -73,39 +72,6 @@ export function createObstacles(engine) {
     });
     obstacles.push(body);
   });
-
-  // Ramp guide walls (curved path up left side)
-  const rampSegments = [
-    { x1: 60, y1: 680, x2: 60, y2: 450 },    // Straight up left edge
-    { x1: 60, y1: 450, x2: 140, y2: 300 },   // Curve toward center-top
-    { x1: 140, y1: 300, x2: 250, y2: 100 },   // Final ascent (scores)
-  ];
-  rampSegments.forEach((s, i) => {
-    const dx = s.x2 - s.x1;
-    const dy = s.y2 - s.y1;
-    const length = Math.sqrt(dx * dx + dy * dy);
-    const cx = (s.x1 + s.x2) / 2;
-    const cy = (s.y1 + s.y2) / 2;
-    const angle = Math.atan2(dy, dx);
-
-    const isScoring = i === rampSegments.length - 1;
-    const body = Matter.Bodies.rectangle(cx, cy, length, 10, {
-      isStatic: true,
-      label: isScoring ? 'ramp' : 'wall',
-      angle,
-      restitution: 0.3,
-      plugin: isScoring ? { score: SCORES.ramp, dims: { w: length, h: 10 } } : {},
-    });
-    obstacles.push(body);
-  });
-
-  // Ramp inner guide (prevents ball from falling back)
-  const rampGuide = Matter.Bodies.rectangle(100, 550, 10, 200, {
-    isStatic: true,
-    label: 'wall',
-    angle: 0.15,
-  });
-  obstacles.push(rampGuide);
 
   Matter.Composite.add(engine.world, obstacles);
   return obstacles;

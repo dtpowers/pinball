@@ -211,8 +211,6 @@ function createObstacleGraphic(body) {
     return createRectGraphic(g, COLORS.pastelMint, body.plugin?.dims || { w: 60, h: 8 }, 1);
   } if (label === 'rollover') {
     return createRectGraphic(g, COLORS.neonYellow, body.plugin?.dims || { w: 40, h: 6 }, 0);
-  } if (label === 'ramp') {
-    return createRectGraphic(g, COLORS.neonPink, body.plugin?.dims || { w: 50, h: 10 }, 1.5);
   } if (label === 'wall') {
     return createWallGraphic(g, body);
   }

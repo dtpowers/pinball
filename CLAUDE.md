@@ -80,7 +80,7 @@ Single `obstacleGraphicsContainer` holds both flippers and obstacles. Flippers a
 - Flippers stay while held, drop on release.
 - Brand shapes as obstacle shapes (hearts, moons, stars, flowers).
 - All UI inside PixiJS canvas.
-- 3 balls, 720×900 game world, asymmetric (ramp left, launch lane right).
+- 3 balls, 720×900 game world, asymmetric (launch lane right).
 - Colors: `#1a1a2e` bg, neon pink `#ff6b9d`, cyan `#00d4ff`, lavender `#c8a2ff`, mint `#a8e6cf`, yellow `#ffe66d`.
 
 ## Scoring
@@ -90,7 +90,6 @@ Single `obstacleGraphicsContainer` holds both flippers and obstacles. Flippers a
 | Slingshot | 25 | Every hit |
 | Bump Target | 50 | On ball death |
 | Rollover | 25 | On ball death |
-| Ramp | 500 | Every hit |
 
 ## Known Bugs
 See [TODO.md](TODO.md) for the full bug list. Active issues:
@@ -109,7 +108,7 @@ See [PLAN.md](PLAN.md) for the full plan. Key items:
 - Ball trail/glow effect
 - Visual feedback on bumper hit
 - Ball count display
-- Sound polish (bump target hit, ramp ascent sound)
+- Sound polish (bump target hit)
 
 ## Notes
 - **PLAN.md** lists "blocking" issues (PixiJS v7→v6 migration, stale imports) that are **already resolved**. The codebase uses PixiJS v6 API throughout and has no stale imports.

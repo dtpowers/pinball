@@ -65,10 +65,6 @@ export function initGame(app, engine, sound) {
         sound.playScore();
         showScore(getScore());
       }
-    } else if (label === 'ramp') {
-      addScore(plugin?.score || 500);
-      sound.playBumper();
-      showScore(getScore());
     }
   });
 
