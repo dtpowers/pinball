@@ -11,7 +11,14 @@ cd /home/dontp/pinball
 python3 -m http.server 3000
 # Open http://localhost:3000
 ```
-No build, no package manager. `package.json` sets `{ "type": "module" }` and includes `playwright` as a dev dependency for visual testing.
+No build, no package manager. `package.json` sets `{ "type": "module" }`.
+
+## Visual Testing
+```bash
+npx playwright test
+# Or use the manual check script (requires server running on :3000):
+node playwright-check.js
+```
 
 ## Libraries (loaded as globals in index.html)
 - **PixiJS 6.5.10** (`PIXI` global) — from `https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js`
@@ -39,7 +46,7 @@ Two PixiJS layers: `gameLayer` (physics objects) and `uiLayer` (buttons, score, 
 ### Key patterns
 - **Body-to-graphic sync**: Physics bodies store render graphics on `_renderGraphic` and optionally `_shapeGraphic`. `syncRender()` updates graphic position/rotation from body each frame.
 - **Obstacle data**: Stored in the `plugin` property on Matter.js bodies (e.g. `plugin.score`, `plugin.hit`, `plugin.dims`).
-- **Flipper animation**: Exponential interpolation `1 - Math.exp(-speed * dt)` for frame-rate-independent motion. Angles set directly via `Matter.Body.setAngle()`.
+- **Flipper animation**: Per-frame lerp toward active/rest angles (e.g. `current + (target - current) * lerp`). Known bug: tied to frame rate, not delta time. Angles set directly via `Matter.Body.setAngle()`.
 
 ### File roles
 | File | Role |
