@@ -10,7 +10,6 @@ let gameLayer;
 let uiLayer;
 let ballGraphics;
 let obstacleGraphicsContainer;
-let flipperGraphicsContainer;
 let launchButton;
 let leftFlipperBtn;
 let rightFlipperBtn;
@@ -66,11 +65,9 @@ export function initRenderer(container) {
   obstacles = [];
 
   obstacleGraphicsContainer = new PIXI.Container();
-  flipperGraphicsContainer = new PIXI.Container();
 
   createTableBackground();
   gameLayer.addChild(obstacleGraphicsContainer);
-  gameLayer.addChild(flipperGraphicsContainer);
   createUI();
 
   // Delay transform until container has real dimensions
@@ -158,8 +155,8 @@ export function setFlipperBodies(left, right) {
 
   const leftG = createFlipperGraphic(COLORS.neonPink);
   const rightG = createFlipperGraphic(COLORS.neonCyan);
-  flipperGraphicsContainer.addChild(leftG);
-  flipperGraphicsContainer.addChild(rightG);
+  obstacleGraphicsContainer.addChild(leftG);
+  obstacleGraphicsContainer.addChild(rightG);
 
   left._renderGraphic = leftG;
   right._renderGraphic = rightG;

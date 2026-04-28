@@ -80,7 +80,7 @@ export function initGame(app, engine, sound) {
     switch (newState) {
       case STATES.IDLE:
         showLaunchButton();
-        showFlipperButtons();
+        hideFlipperButtons();
         hidePowerMeter();
         resetObstacles();
         createBall();
@@ -96,7 +96,7 @@ export function initGame(app, engine, sound) {
         break;
 
       case STATES.PLAYING:
-        hideLaunchButton();
+        showFlipperButtons();
         hidePowerMeter();
         break;
 
@@ -146,7 +146,7 @@ export function initGame(app, engine, sound) {
   }
 
   function activateLeftFlipper() {
-    if (state !== STATES.PLAYING && state !== STATES.IDLE) return;
+    if (state !== STATES.PLAYING) return;
     leftFlipperActive = true;
     if (Date.now() - flipperSoundCooldown > 200) {
       sound.playFlipper();
@@ -156,7 +156,7 @@ export function initGame(app, engine, sound) {
   function deactivateLeftFlipper() { leftFlipperActive = false; }
 
   function activateRightFlipper() {
-    if (state !== STATES.PLAYING && state !== STATES.IDLE) return;
+    if (state !== STATES.PLAYING) return;
     rightFlipperActive = true;
     if (Date.now() - flipperSoundCooldown > 200) {
       sound.playFlipper();
@@ -177,26 +177,22 @@ export function initGame(app, engine, sound) {
     transitionTo(STATES.IDLE);
   }
 
-  let lastTime = 0;
-  function gameLoop(timestamp) {
-    const dt = lastTime ? Math.min((timestamp - lastTime) / 1000, 0.1) : 1 / 60;
-    lastTime = timestamp;
-
+  function gameLoop() {
     if (state === STATES.LAUNCHING) {
       updateLaunch();
     }
 
-    updatePhysics(dt);
-
-    if (state === STATES.PLAYING || state === STATES.IDLE) {
-      updateFlippers(leftFlipperActive, rightFlipperActive, dt);
-    }
+    updatePhysics();
 
     if (state === STATES.PLAYING) {
+      updateFlippers(leftFlipperActive, rightFlipperActive);
+
       // Ball fell back into launch lane — allow relaunch
       const ball = getBallBody();
       if (ball && ball.position.x > 675 && ball.position.y > 700) {
         transitionTo(STATES.IDLE);
+        requestAnimationFrame(gameLoop);
+        return;
       }
 
       if (isBallDead() && !ballDeadTimer) {
@@ -209,7 +205,7 @@ export function initGame(app, engine, sound) {
   }
 
   return {
-    start: () => requestAnimationFrame((t) => { lastTime = t; gameLoop(t); }),
+    start: () => requestAnimationFrame(gameLoop),
     getState: () => state,
     startLaunch,
     releaseLaunch,
