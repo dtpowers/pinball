@@ -32,19 +32,19 @@ Do NOT `import` from `'pixi'` or `'matter-js'` — they are globals. Inter-file 
 15-line entry point with top-level await: init renderer, physics, sound, game. Wire up input. Call `game.start()`.
 
 ### Game Loop (`js/game.js`)
-`requestAnimationFrame` loop. Each frame: update launch charging, update physics, update flippers (if PLAYING), check ball fallback/death, sync render.
+`requestAnimationFrame` loop. Each frame: update launch charging, update physics, update flippers (if PLAYING or IDLE), check ball fallback/death (PLAYING only), sync render.
 
 ### State Machine (`js/game.js`)
 `IDLE` → `LAUNCHING` → `PLAYING` → `BALL_DEAD` (1.5s pause) → repeat or `GAME_OVER`. 3 balls per game.
 
-**Ball fallback**: During PLAYING, if ball returns to launch lane area (x > 675, y > 700), transitions back to IDLE for relaunch. Separate from ball death (y > TABLE_H + 50).
+**Ball fallback**: During PLAYING, if ball returns to launch lane area (x > 665, y > 700), transitions back to IDLE for relaunch. Separate from ball death (y > TABLE_H + 50).
 
 ### Physics (`js/physics.js`)
-Matter.js world (720×900, gravity y=1.2). Outer boundary walls, launch lane at x=640 with separator at x=660, top redirector angled at 45° to send ball left into main play area. Angled funnels guide ball to drain gap (x=190..510 at bottom).
+Matter.js world (720×900, gravity y=1.2). Outer boundary walls, launch lane at x=640 with separator at x=645, top redirector angled at 45° to send ball left into main play area. Angled funnels guide ball to drain gap (x=190..510 at bottom).
 
-Flippers at y=820 with pivot constraints symmetric at x=270 and x=450 (90px from center). Flipper animation: per-frame lerp toward active/rest angles via `Matter.Body.setAngle()` (up lerp 0.15, down lerp 0.06). Known bug: tied to frame rate, not delta time.
+Flippers at y=820, `isStatic: true` (kinematic), body centers at pivot points x=270 and x=450 (90px from center). No pivot constraints — angles controlled directly via `Matter.Body.setAngle()` each frame (up lerp 0.15, down lerp 0.06). Rest angles: 0.7/-0.7 rad to match funnel angle. Active angles: -0.8/0.8 rad.
 
-Ball: circle radius 10, restitution 0.5, density 0.004. Launch force: `0.025 + (power/100) * 0.08` applied upward.
+Ball: circle radius 10, restitution 0.5, density 0.004. Launch force: `0.025 + (Math.max(power, 25)/100) * 0.08` applied upward (25% minimum).
 
 ### Collision dispatch
 `physics.js` exposes `onCollision(cb)` — handlers are called from `Matter.Events.on(engine, 'collisionStart')`. `game.js` registers a single handler that routes by body label to score + sound. Pub-sub pattern, so multiple handlers can be registered.
@@ -80,7 +80,7 @@ Single `obstacleGraphicsContainer` holds both flippers and obstacles. Flippers a
 - Flippers stay while held, drop on release.
 - Brand shapes as obstacle shapes (hearts, moons, stars, flowers).
 - All UI inside PixiJS canvas.
-- 3 balls, 720×900 game world, asymmetric (launch lane right).
+- 3 balls, 720×900 game world, launch lane on right.
 - Colors: `#1a1a2e` bg, neon pink `#ff6b9d`, cyan `#00d4ff`, lavender `#c8a2ff`, mint `#a8e6cf`, yellow `#ffe66d`.
 
 ## Scoring
@@ -93,14 +93,9 @@ Single `obstacleGraphicsContainer` holds both flippers and obstacles. Flippers a
 
 ## Known Bugs
 See [TODO.md](TODO.md) for the full bug list. Active issues:
-- Right flipper twitches at rest (physics instability from constraint + angle-setting)
-- Flippers only respond in PLAYING state (should also work in IDLE)
-- Ball-fallback detection zone too narrow (checks x > 675, launch lane starts at x = 655)
-- No minimum launch power (allows 0-power launch)
-- Launch lane wall gap (~10px where ball could wedge)
-- Render skip on ball fallback (returns before `syncRender()`)
+- Flipper rest angle clipping (0.7 rad set but needs visual verification)
+- Flipper animation tied to frame rate, not delta time
 - Flippers render below obstacles (added to container first)
-- Ball graphic not removed on death (orphaned during BALL_DEAD pause)
 
 ## Remaining Polish
 See [PLAN.md](PLAN.md) for the full plan. Key items:
