@@ -5,8 +5,8 @@ const TABLE_H = 900;
 const LAUNCH_LANE_X = 640;
 
 // Flipper config
-const FLIPPER_REST_LEFT = 0.35;    // ~20° down (left)
-const FLIPPER_REST_RIGHT = -0.35;  // mirrored
+const FLIPPER_REST_LEFT = 0.7;     // match left funnel angle (outer edge up)
+const FLIPPER_REST_RIGHT = -0.7;   // mirrored
 const FLIPPER_ACTIVE_LEFT = -0.8;  // ~45° up (left)
 const FLIPPER_ACTIVE_RIGHT = 0.8;  // mirrored
 const FLIPPER_UP_LERP = 0.15;      // lerp factor on press — snappy
