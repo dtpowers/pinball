@@ -12,8 +12,8 @@
 ## Medium (visual/UX)
 
 - [x] **Render skip on ball fallback** — Fixed: added `syncRender()` before early return.
-- [ ] **Flipper animation tied to frame rate, not time** — Per-frame lerp causes jitter on 120Hz, slow on 30Hz. Use elapsed time.
-- [ ] **Flippers render below obstacles** — Flipper graphics added to `obstacleGraphicsContainer` before obstacles, visually occluded.
+- [x] **Flipper animation tied to frame rate, not time** — Fixed: time-based exponential easing via `exp(-speed * dt)`.
+- [x] **Flippers render below obstacles** — Fixed: obstacles now added before flipper graphics in init order.
 
 ## Low (cleanup/correctness)
 
