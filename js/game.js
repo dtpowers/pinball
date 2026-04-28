@@ -76,7 +76,7 @@ export function initGame(app, engine, sound) {
     switch (newState) {
       case STATES.IDLE:
         showLaunchButton();
-        hideFlipperButtons();
+        showFlipperButtons();
         hidePowerMeter();
         resetObstacles();
         createBall();
@@ -86,6 +86,7 @@ export function initGame(app, engine, sound) {
 
       case STATES.LAUNCHING:
         hideLaunchButton();
+        hideFlipperButtons();
         launchPower = 0;
         launchCharging = true;
         showPowerMeter(0);
@@ -142,7 +143,7 @@ export function initGame(app, engine, sound) {
   }
 
   function activateLeftFlipper() {
-    if (state !== STATES.PLAYING) return;
+    if (state !== STATES.PLAYING && state !== STATES.IDLE) return;
     leftFlipperActive = true;
     if (Date.now() - flipperSoundCooldown > 200) {
       sound.playFlipper();
@@ -180,9 +181,11 @@ export function initGame(app, engine, sound) {
 
     updatePhysics();
 
-    if (state === STATES.PLAYING) {
+    if (state === STATES.PLAYING || state === STATES.IDLE) {
       updateFlippers(leftFlipperActive, rightFlipperActive);
+    }
 
+    if (state === STATES.PLAYING) {
       // Ball fell back into launch lane — allow relaunch
       const ball = getBallBody();
       if (ball && ball.position.x > 675 && ball.position.y > 700) {

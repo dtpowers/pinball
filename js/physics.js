@@ -92,7 +92,7 @@ function createFlippers() {
     length: 0,
   });
 
-  rightFlipperBody = Matter.Bodies.rectangle(450, flipperY, flipperW, flipperH, {
+  rightFlipperBody = Matter.Bodies.rectangle(410, flipperY, flipperW, flipperH, {
     label: 'rightFlipper',
     chamfer: { radius: 8 },
     density: 0.0001,
