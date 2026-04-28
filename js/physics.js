@@ -101,7 +101,7 @@ function createFlippers() {
   });
 
   const rightPivot = Matter.Constraint.create({
-    pointA: { x: 490, y: flipperY },
+    pointA: { x: 450, y: flipperY },
     bodyB: rightFlipperBody,
     pointB: { x: flipperW / 2 - 15, y: 0 },
     stiffness: 1,
