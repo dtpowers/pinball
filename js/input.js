@@ -41,19 +41,23 @@ export function initInput(app, game) {
   // Launch button — hold to charge, release to shoot
   let launchPointerUpHandler = null;
 
+  const handleLaunchRelease = (e) => {
+    e.stopPropagation();
+    if (game.getState() === game.STATES.LAUNCHING) {
+      game.releaseLaunch();
+    }
+    window.removeEventListener('pointerup', launchPointerUpHandler);
+    window.removeEventListener('pointercancel', launchPointerUpHandler);
+    launchPointerUpHandler = null;
+  };
+
   launchBtn.on('pointerdown', (e) => {
     e.stopPropagation();
     game.startLaunch();
-    // Global pointer up to catch release after button is hidden
-    launchPointerUpHandler = (e) => {
-      e.stopPropagation();
-      if (game.getState() === game.STATES.LAUNCHING) {
-        game.releaseLaunch();
-      }
-      window.removeEventListener('pointerup', launchPointerUpHandler);
-      launchPointerUpHandler = null;
-    };
+    // Global pointer up/cancel to catch release after button is hidden
+    launchPointerUpHandler = handleLaunchRelease;
     window.addEventListener('pointerup', launchPointerUpHandler);
+    window.addEventListener('pointercancel', launchPointerUpHandler);
   });
 
   // Flipper buttons — shared event setup

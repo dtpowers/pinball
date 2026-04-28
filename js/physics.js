@@ -43,7 +43,7 @@ export function initPhysics() {
   walls.push(createDiWall(600, TABLE_H - 130, 450, TABLE_H - 5));
 
   // Launch lane separator — lowered to let ball exit at top
-  walls.push(Matter.Bodies.rectangle(LAUNCH_LANE_X + 20, TABLE_H - 120, 10, 740, { isStatic: true, label: 'wall' }));
+  walls.push(Matter.Bodies.rectangle(LAUNCH_LANE_X + 5, TABLE_H - 105, 10, 740, { isStatic: true, label: 'wall' }));
 
   // Launch lane top — 45° angled wall redirects ball left into main play area
   walls.push(createDiWall(LAUNCH_LANE_X, 70, LAUNCH_LANE_X + 50, 120));
@@ -160,7 +160,7 @@ export function updateFlippers(activeLeft, activeRight) {
 
 export function launchBall(power) {
   if (!ballBody) return;
-  const force = 0.025 + (power / 100) * 0.08;
+  const force = 0.025 + (Math.max(power, 25) / 100) * 0.08;
   Matter.Body.applyForce(ballBody, ballBody.position, { x: 0, y: -force });
 }
 

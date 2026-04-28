@@ -181,10 +181,12 @@ export function setBallRef(body) {
     ballGraphics.endFill();
     gameLayer.addChild(ballGraphics);
   }
+  ballGraphics.visible = true;
 }
 
 export function removeBallRef() {
   ballBodyRef = null;
+  if (ballGraphics) ballGraphics.visible = false;
 }
 
 export function setObstacles(obs) {

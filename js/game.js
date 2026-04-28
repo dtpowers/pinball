@@ -188,8 +188,9 @@ export function initGame(app, engine, sound) {
     if (state === STATES.PLAYING) {
       // Ball fell back into launch lane — allow relaunch
       const ball = getBallBody();
-      if (ball && ball.position.x > 675 && ball.position.y > 700) {
+      if (ball && ball.position.x > 665 && ball.position.y > 700) {
         transitionTo(STATES.IDLE);
+        syncRender();
         requestAnimationFrame(gameLoop);
         return;
       }
