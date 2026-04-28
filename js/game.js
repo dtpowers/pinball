@@ -35,8 +35,8 @@ export function initGame(app, engine, sound) {
   let flipperSoundCooldown = 0;
 
   // Setup physics bodies and rendering
-  setFlipperBodies(getLeftFlipper(), getRightFlipper());
   setObstacles(getObstacles());
+  setFlipperBodies(getLeftFlipper(), getRightFlipper());
   showScore(0);
 
   // Collision scoring and sound

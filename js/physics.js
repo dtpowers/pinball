@@ -142,20 +142,24 @@ export function getObstacles() { return obstacles; }
  * Updates flipper angles via lerp toward active/rest targets.
  * Directly sets angle to avoid fighting gravity/velocity.
  */
+let lastFlipperTime = null;
+
 export function updateFlippers(activeLeft, activeRight) {
-  if (leftFlipperBody) {
-    const target = activeLeft ? FLIPPER_ACTIVE_LEFT : FLIPPER_REST_LEFT;
-    const lerp = activeLeft ? FLIPPER_UP_LERP : FLIPPER_DOWN_LERP;
-    const current = leftFlipperBody.angle;
-    Matter.Body.setAngle(leftFlipperBody, current + (target - current) * lerp);
+  const now = performance.now();
+  const dt = lastFlipperTime !== null ? (now - lastFlipperTime) / 1000 : 1 / 60;
+  lastFlipperTime = now;
+
+  function lerpAngle(body, active) {
+    const target = active
+      ? (body === leftFlipperBody ? FLIPPER_ACTIVE_LEFT : FLIPPER_ACTIVE_RIGHT)
+      : (body === leftFlipperBody ? FLIPPER_REST_LEFT : FLIPPER_REST_RIGHT);
+    const speed = active ? 18 : 7;
+    const current = body.angle;
+    Matter.Body.setAngle(body, current + (target - current) * (1 - Math.exp(-speed * dt)));
   }
 
-  if (rightFlipperBody) {
-    const target = activeRight ? FLIPPER_ACTIVE_RIGHT : FLIPPER_REST_RIGHT;
-    const lerp = activeRight ? FLIPPER_UP_LERP : FLIPPER_DOWN_LERP;
-    const current = rightFlipperBody.angle;
-    Matter.Body.setAngle(rightFlipperBody, current + (target - current) * lerp);
-  }
+  if (leftFlipperBody) lerpAngle(leftFlipperBody, activeLeft);
+  if (rightFlipperBody) lerpAngle(rightFlipperBody, activeRight);
 }
 
 export function launchBall(power) {
