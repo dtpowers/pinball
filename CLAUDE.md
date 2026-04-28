@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with this pinball game project.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project
 Browser-based pinball game (marketing tie-in for [Earkandi](https://earkandi.net/)). Fully client-side, zero backend, mobile/tablet first with desktop keyboard support.
@@ -11,7 +11,7 @@ cd /home/dontp/pinball
 python3 -m http.server 3000
 # Open http://localhost:3000
 ```
-No build, no package manager. Libraries loaded via CDN `<script>` tags. All project JS files use ES module `import`/`export`.
+No build, no package manager. `package.json` sets `{ "type": "module" }` and includes `playwright` as a dev dependency for visual testing.
 
 ## Libraries (loaded as globals in index.html)
 - **PixiJS 6.5.10** (`PIXI` global) — from `https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js`
@@ -20,17 +20,39 @@ No build, no package manager. Libraries loaded via CDN `<script>` tags. All proj
 Do NOT `import` from `'pixi'` or `'matter-js'` — they are globals. Inter-file ES module imports (e.g. `import { foo } from './shapes.js'`) are fine.
 
 ## Architecture
+
+### Boot (`js/main.js`)
+15-line entry point: init renderer, physics, sound, game. Wire up input. Call `game.start()`.
+
+### Game Loop (`js/game.js`)
+`requestAnimationFrame` loop with delta-time. Each frame: update physics, update flippers (if PLAYING/IDLE), check ball death, sync render.
+
+### State Machine (`js/game.js`)
+`IDLE` → `LAUNCHING` → `PLAYING` → `BALL_DEAD` (1.5s pause) → repeat or `GAME_OVER`. 3 balls per game.
+
+### Physics (`js/physics.js`)
+Matter.js world (720×900, gravity y=1.2). Walls, launch lane, flippers with pivot constraints, ball. Collision events dispatched to registered handlers via `onCollision(cb)`.
+
+### Rendering (`js/renderer.js`)
+Two PixiJS layers: `gameLayer` (physics objects) and `uiLayer` (buttons, score, overlays). Responsive scaling via `calculateTableTransform`. Separate containers for obstacles and flippers (flippers render on top).
+
+### Key patterns
+- **Body-to-graphic sync**: Physics bodies store render graphics on `_renderGraphic` and optionally `_shapeGraphic`. `syncRender()` updates graphic position/rotation from body each frame.
+- **Obstacle data**: Stored in the `plugin` property on Matter.js bodies (e.g. `plugin.score`, `plugin.hit`, `plugin.dims`).
+- **Flipper animation**: Exponential interpolation `1 - Math.exp(-speed * dt)` for frame-rate-independent motion. Angles set directly via `Matter.Body.setAngle()`.
+
+### File roles
 | File | Role |
 |------|------|
-| `js/main.js` | Boot: init renderer, physics, game, input. Start loop. |
-| `js/game.js` | State machine (IDLE→LAUNCHING→PLAYING→BALL_DEAD→GAME_OVER). Collision scoring. |
-| `js/physics.js` | Matter.js world (720×900), walls, flippers, ball, collision events. |
-| `js/renderer.js` | PixiJS rendering, body-to-graphic sync, UI buttons. |
-| `js/input.js` | Touch + keyboard input → game actions. |
-| `js/sound.js` | Web Audio API procedural sounds. |
-| `js/obstacles.js` | Obstacle definitions (bumpers, slingshots, bump targets, rollovers, ramp). |
-| `js/shapes.js` | Brand shape generators (hearts, moons, stars, flowers). |
-| `js/scoring.js` | Score + localStorage high score. |
+| `js/main.js` | Boot sequence |
+| `js/game.js` | State machine, game loop, collision scoring |
+| `js/physics.js` | Matter.js world, walls, flippers, ball |
+| `js/renderer.js` | PixiJS rendering, body-to-graphic sync, UI |
+| `js/input.js` | Touch + keyboard → game actions |
+| `js/sound.js` | Procedural Web Audio API sounds (no audio files) |
+| `js/obstacles.js` | Obstacle definitions and reset logic |
+| `js/shapes.js` | Brand shape generators (hearts, moons, stars, flowers) |
+| `js/scoring.js` | Score + localStorage high score |
 
 ## Game States
 `IDLE` (launch button) → `LAUNCHING` (hold to charge power) → `PLAYING` (flippers active, scoring) → `BALL_DEAD` (1.5s pause) → `GAME_OVER` (high score + restart)
@@ -55,10 +77,18 @@ Do NOT `import` from `'pixi'` or `'matter-js'` — they are globals. Inter-file 
 | Rollover | 25 | On ball death |
 | Ramp | 500 | Every hit |
 
-## Known Remaining Work
-See [PLAN.md](PLAN.md) for the full implementation plan. Key polish items:
+## Known Bugs
+See [TODO.md](TODO.md) for the full bug list. Active issues:
+- Right flipper twitches at rest (physics instability from constraint + angle-setting)
+- Ball-fallback detection zone too narrow (checks x > 675, launch lane starts at x = 655)
+- No minimum launch power (allows 0-power launch)
+- Launch lane wall gap (~10px where ball could wedge)
+- Ball graphic not removed on death (orphaned during BALL_DEAD pause)
+
+## Remaining Polish
+See [PLAN.md](PLAN.md) for the full plan. Key items:
 - Neon glow effects on obstacles
 - Ball trail/glow effect
-- Visual feedback on bumper hit (flash/bounce animation)
-- Ball count display (3, 2, 1)
-- Additional sound polish (bump target hit, ramp ascent sound)
+- Visual feedback on bumper hit
+- Ball count display
+- Sound polish (bump target hit, ramp ascent sound)
