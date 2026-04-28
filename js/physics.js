@@ -79,38 +79,20 @@ function createFlippers() {
   leftFlipperBody = Matter.Bodies.rectangle(310, flipperY, flipperW, flipperH, {
     label: 'leftFlipper',
     chamfer: { radius: 8 },
-    density: 0.0001,
-    frictionAir: 0.1,
+    isStatic: true,
     angle: FLIPPER_REST_LEFT,
-  });
-
-  const leftPivot = Matter.Constraint.create({
-    pointA: { x: 270, y: flipperY },
-    bodyB: leftFlipperBody,
-    pointB: { x: -flipperW / 2 + 15, y: 0 },
-    stiffness: 1,
-    length: 0,
   });
 
   rightFlipperBody = Matter.Bodies.rectangle(410, flipperY, flipperW, flipperH, {
     label: 'rightFlipper',
     chamfer: { radius: 8 },
-    density: 0.0001,
-    frictionAir: 0.1,
+    isStatic: true,
     angle: FLIPPER_REST_RIGHT,
   });
 
-  const rightPivot = Matter.Constraint.create({
-    pointA: { x: 450, y: flipperY },
-    bodyB: rightFlipperBody,
-    pointB: { x: flipperW / 2 - 15, y: 0 },
-    stiffness: 1,
-    length: 0,
-  });
-
   Matter.Composite.add(engine.world, [
-    leftFlipperBody, leftPivot,
-    rightFlipperBody, rightPivot,
+    leftFlipperBody,
+    rightFlipperBody,
   ]);
 }
 

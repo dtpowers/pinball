@@ -153,7 +153,7 @@ export function initGame(app, engine, sound) {
   function deactivateLeftFlipper() { leftFlipperActive = false; }
 
   function activateRightFlipper() {
-    if (state !== STATES.PLAYING) return;
+    if (state !== STATES.PLAYING && state !== STATES.IDLE) return;
     rightFlipperActive = true;
     if (Date.now() - flipperSoundCooldown > 200) {
       sound.playFlipper();
