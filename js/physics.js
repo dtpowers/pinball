@@ -76,14 +76,14 @@ function createFlippers() {
   const flipperH = 18;
   const flipperY = TABLE_H - 80;
 
-  leftFlipperBody = Matter.Bodies.rectangle(310, flipperY, flipperW, flipperH, {
+  leftFlipperBody = Matter.Bodies.rectangle(270, flipperY, flipperW, flipperH, {
     label: 'leftFlipper',
     chamfer: { radius: 8 },
     isStatic: true,
     angle: FLIPPER_REST_LEFT,
   });
 
-  rightFlipperBody = Matter.Bodies.rectangle(410, flipperY, flipperW, flipperH, {
+  rightFlipperBody = Matter.Bodies.rectangle(450, flipperY, flipperW, flipperH, {
     label: 'rightFlipper',
     chamfer: { radius: 8 },
     isStatic: true,
