@@ -46,7 +46,7 @@ export function initPhysics() {
   walls.push(Matter.Bodies.rectangle(LAUNCH_LANE_X + 20, TABLE_H - 120, 10, 740, { isStatic: true, label: 'wall' }));
 
   // Launch lane top — 45° angled wall redirects ball left into main play area
-  walls.push(createDiWall(LAUNCH_LANE_X, 120, LAUNCH_LANE_X + 50, 70));
+  walls.push(createDiWall(LAUNCH_LANE_X, 70, LAUNCH_LANE_X + 50, 120));
 
   Matter.Composite.add(engine.world, walls);
   createFlippers();
